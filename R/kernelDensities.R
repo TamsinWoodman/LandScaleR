@@ -12,8 +12,8 @@ calculateXYKernelDistances <- function(ref_map_cell_resolution,
   x_size <- ref_map_cell_resolution[1]
   y_size <- ref_map_cell_resolution[2]
 
-  cell_x_dist <- kernel_radius * x_size
-  cell_y_dist <- kernel_radius * y_size
+  cell_x_dist <- (kernel_radius * x_size) + (x_size / 10)
+  cell_y_dist <- (kernel_radius * y_size) + (y_size / 10)
 
   kernel_xy_dist <- c(cell_x_dist,
                       cell_y_dist)
