@@ -57,8 +57,8 @@ runLCAllocation <- function(LC_allocation_params) {
   kernel_xy_dist <- calculateXYKernelDistances(ref_map_cell_resolution = ref_map_cell_resolution,
                                                kernel_radius = kernel_radius)
 
-  ## Set up cluster for parallelisation
-  number_cores <- parallel::detectCores() - 1
+  # Set up cluster for parallelisation
+  number_cores <- parallel::detectCores() - 2
   print(paste0("Using ",
                number_cores,
                " threads for land cover allocation"))
