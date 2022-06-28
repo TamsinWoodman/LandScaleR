@@ -37,6 +37,8 @@ harmoniseUnallocatedLCDeltas <- function(LC_allocation_params) {
     # Extract variables from object
     kernel_radius <- slot(LC_allocation_params,
                           "kernel_radius")
+    stochasticity <- slot(LC_allocation_params,
+                          "stochasticity")
     random_seed <- slot(LC_allocation_params,
                         "random_seed")
 
@@ -105,6 +107,7 @@ harmoniseUnallocatedLCDeltas <- function(LC_allocation_params) {
                                                     assigned_ref_map_cells = assigned_ref_map_cells,
                                                     coarse_ID = neighbour_coarse_ID,
                                                     kernel_xy_dist = kernel_xy_dist,
+                                                    stochasticity = stochasticity,
                                                     random_seed = random_seed,
                                                     LC_deltas_cell = unlist(unallocated_LC_deltas_df[i, ]))
 

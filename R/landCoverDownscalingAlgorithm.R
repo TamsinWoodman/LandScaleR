@@ -98,6 +98,7 @@ downscaleLC <- function(ref_map_file_name,
                         ref_map_cell_resolution,
                         final_LC_classes,
                         kernel_radius,
+                        stochasticity = 1,
                         discrete_output_map = FALSE,
                         random_seed = as.numeric(Sys.time()),
                         output_file_prefix,
@@ -142,6 +143,7 @@ downscaleLC <- function(ref_map_file_name,
                                 LC_deltas = processed_LC_deltas,
                                 ref_map = ref_map,
                                 kernel_radius = kernel_radius,
+                                stochasticity = stochasticity,
                                 random_seed = random_seed)
 
     new_LC_map <- runLCAllocation(LC_allocation_params)

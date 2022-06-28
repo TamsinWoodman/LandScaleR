@@ -42,6 +42,8 @@ runLCAllocation <- function(LC_allocation_params) {
                         "kernel_radius")
   random_seed <- slot(LC_allocation_params,
                       "random_seed")
+  stochasticity <- slot(LC_allocation_params,
+                        "stochasticity")
 
   LC_deltas_df <- slot(LC_deltas,
                        "LC_map")
@@ -97,6 +99,7 @@ runLCAllocation <- function(LC_allocation_params) {
                                              agg_ref_map_df = agg_ref_map_df,
                                              LC_classes = LC_classes,
                                              kernel_xy_dist = kernel_xy_dist,
+                                             stochasticity = stochasticity,
                                              random_seed = random_seed)
 
   # Stop the cluster
@@ -109,6 +112,7 @@ runLCAllocation <- function(LC_allocation_params) {
   #                                            agg_ref_map_df = agg_ref_map_df,
   #                                            LC_classes = LC_classes,
   #                                            kernel_xy_dist = kernel_xy_dist,
+  #                               stochasticity = stochasticity,
   #                                            random_seed = random_seed)
 
   # Combine the lists back into the three LC maps
@@ -139,6 +143,7 @@ runLCAllocation <- function(LC_allocation_params) {
                        ref_map = updated_ref_map,
                        LC_deltas = updated_LC_deltas,
                        kernel_radius = kernel_radius,
+                       stochasticity = stochasticity,
                        random_seed = random_seed)
 
   # Time check
@@ -155,6 +160,7 @@ downscaleLCForOneCoarseCell <- function(LC_deltas_cell,
                                         agg_ref_map_df,
                                         LC_classes,
                                         kernel_xy_dist,
+                                        stochasticity,
                                         random_seed) {
 
   # get cell ID and cell
@@ -174,6 +180,7 @@ downscaleLCForOneCoarseCell <- function(LC_deltas_cell,
                                            assigned_ref_map_cells = assigned_ref_map_cells,
                                            coarse_ID = coarse_ID,
                                            kernel_xy_dist = kernel_xy_dist,
+                                           stochasticity = stochasticity,
                                            random_seed = random_seed,
                                            LC_deltas_cell = LC_deltas_cell)
 
@@ -251,6 +258,7 @@ allocateLCTransitions <- function(LC_transitions,
                                   assigned_ref_map_cells,
                                   coarse_ID,
                                   kernel_xy_dist,
+                                  stochasticity,
                                   random_seed,
                                   LC_deltas_cell) {
 
@@ -291,7 +299,9 @@ allocateLCTransitions <- function(LC_transitions,
           # Allocate land cover change
           cells_with_allocation <- getActualConversions(cells_for_allocation = cells_for_allocation_sorted,
                                                         LC_from_name = LC_from_name,
-                                                        LC_conversion_area = LC_conversion_area)
+                                                        LC_conversion_area = LC_conversion_area,
+                                                        stochasticity = stochasticity,
+                                                        random_seed = random_seed)
 
           # Update the coarse-scale cell and all corresponding fine-scale cells
           # Update the reference map with new land cover areas
@@ -431,23 +441,37 @@ getCellsForAllocationKdZero <- function(cells_for_allocation,
 #'   cell.
 getActualConversions <- function(cells_for_allocation,
                                  LC_from_name,
-                                 LC_conversion_area) {
+                                 LC_conversion_area,
+                                 stochasticity,
+                                 random_seed) {
 
   cells_for_allocation$actual_conversion <- 0
   LC_conversion_area_remaining <- LC_conversion_area
+  
+  # Set whether each cell is converted to a new LC class or not
+  set.seed(random_seed)
+  cells_for_allocation$success <- rbinom(n = nrow(cells_for_allocation),
+                                         size = 1,
+                                         prob = stochasticity)
 
   for (m in 1:nrow(cells_for_allocation)) {
-
-    cells_for_allocation$actual_conversion[m] <- min(cells_for_allocation[m, LC_from_name],
-                                                     LC_conversion_area_remaining)
-
-    LC_conversion_area_remaining <- LC_conversion_area_remaining - cells_for_allocation$actual_conversion[m]
-
-    if (round(LC_conversion_area_remaining, 8) == 0) {
-      break
+    
+    # Only convert land cover in this cell if the trial above was successful, 
+    # i.e. success = 1
+    if (cells_for_allocation$success[m] == 1) {
+      
+      cells_for_allocation$actual_conversion[m] <- min(cells_for_allocation[m, LC_from_name],
+                                                       LC_conversion_area_remaining)
+      
+      LC_conversion_area_remaining <- LC_conversion_area_remaining - cells_for_allocation$actual_conversion[m]
+      
+      if (round(LC_conversion_area_remaining, 8) == 0) {
+        break
+      }
     }
+    
   }
-
+  
   return(cells_for_allocation)
 }
 
@@ -473,17 +497,19 @@ updateRefMapWithLCConversions <- function(ref_map_df,
 
   updated_ref_map_df <- ref_map_df
   LC_conversion_df_increase <- LC_conversion_df[LC_conversion_df$actual_conversion > 0, ]
-
-  for (i in 1:nrow(LC_conversion_df_increase)) {
-    ref_ID <- LC_conversion_df_increase[i, "ref_ID"]
-    actual_conversion <- LC_conversion_df_increase[i, "actual_conversion"]
-    ref_map_cell <- updated_ref_map_df[updated_ref_map_df$ref_ID == ref_ID, ]
-
-    # Update LCs in this cell
-    updated_ref_map_df[updated_ref_map_df$ref_ID == ref_ID, ] <- updateOneRefMapCellWithLCConversions(ref_map_cell,
-                                                                                                      LC_to_name,
-                                                                                                      LC_from_name,
-                                                                                                      actual_conversion)
+  
+  if (nrow(LC_conversion_df_increase) > 0) {
+    for (i in 1:nrow(LC_conversion_df_increase)) {
+      ref_ID <- LC_conversion_df_increase[i, "ref_ID"]
+      actual_conversion <- LC_conversion_df_increase[i, "actual_conversion"]
+      ref_map_cell <- updated_ref_map_df[updated_ref_map_df$ref_ID == ref_ID, ]
+      
+      # Update LCs in this cell
+      updated_ref_map_df[updated_ref_map_df$ref_ID == ref_ID, ] <- updateOneRefMapCellWithLCConversions(ref_map_cell,
+                                                                                                        LC_to_name,
+                                                                                                        LC_from_name,
+                                                                                                        actual_conversion)
+    }
   }
 
   return(updated_ref_map_df)

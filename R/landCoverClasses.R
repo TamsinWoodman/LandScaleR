@@ -40,9 +40,11 @@ setClass("LCAllocationParams",
          slots = c(LC_deltas = "LCMap",
                    ref_map = "LCMap",
                    kernel_radius = "numeric",
+                   stochasticity = "numeric",
                    random_seed = "numeric"),
          prototype = c(LC_deltas = new("LCMap"),
                        ref_map = new("LCMap"),
                        kernel_radius = NA_real_,
+                       stochasticity = NA_real_,
                        random_seed = NA_real_))
 
